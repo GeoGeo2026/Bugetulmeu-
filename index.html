@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analizor Balanță Contabilă</title>
+<style>
+  :root {
+    --bg: #f0f4f8;
+    --bg2: #ffffff;
+    --bg3: #e8edf2;
+    --sidebar: #1a2332;
+    --sidebar-text: #a8b8cc;
+    --sidebar-active: #ffffff;
+    --accent: #2563eb;
+    --accent2: #10b981;
+    --accent3: #f59e0b;
+    --danger: #ef4444;
+    --text: #1e293b;
+    --text2: #64748b;
+    --border: #e2e8f0;
+    --card: #ffffff;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+    --shadow-lg: 0 10px 25px rgba(0,0,0,0.1);
+    --radius: 10px;
+    --font: 'Segoe UI', system-ui, sans-serif;
+  }
+  .dark {
+    --bg: #0f172a;
+    --bg2: #1e293b;
+    --bg3: #0f172a;
+    --sidebar: #020617;
+    --sidebar-text: #64748b;
+    --sidebar-active: #f1f5f9;
+    --text: #f1f5f9;
+    --text2: #94a3b8;
+    --border: #334155;
+    --card: #1e293b;
+    --shadow: 0 1px 3px rgba(0,0,0,0.3);
+    --shadow-lg: 0 10px 25px rgba(0,0,0,0.4);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); display: flex; min-height: 100vh; font-size: 14px; transition: background 0.3s, color 0.3s; }
+  
+  /* SIDEBAR */
+  #sidebar {
+    width: 220px; min-width: 220px; background: var(--sidebar); display: flex; flex-direction: column;
+    padding: 20px 0; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100; transition: background 0.3s;
+  }
+  .logo { padding: 0 20px 20px; border-bottom: 1px solid rgba(255,255,255,0.07); }
+  .logo h1 { color: #fff; font-size: 15px; font-weight: 700; line-height: 1.3; }
+  .logo span { color: var(--accent); }
+  .privacy-badge { margin-top: 6px; background: rgba(16,185,129,0.15); color: #10b981; font-size: 10px; padding: 2px 7px; border-radius: 20px; display: inline-block; }
+  nav { margin-top: 16px; flex: 1; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 20px; color: var(--sidebar-text); cursor: pointer; transition: all 0.2s; border-left: 3px solid transparent; font-size: 13px; }
+  .nav-item:hover { background: rgba(255,255,255,0.05); color: var(--sidebar-active); }
+  .nav-item.active { background: rgba(37,99,235,0.15); border-left-color: var(--accent); color: var(--sidebar-active); }
+  .nav-icon { width: 18px; text-align: center; }
+  .sidebar-bottom { padding: 16px 20px; border-top: 1px solid rgba(255,255,255,0.07); }
+  .toggle-theme { display: flex; align-items: center; gap: 8px; color: var(--sidebar-text); cursor: pointer; font-size: 12px; padding: 6px 0; }
+  .toggle-switch { width: 36px; height: 20px; background: #334155; border-radius: 10px; position: relative; transition: background 0.3s; cursor: pointer; }
+  .toggle-switch.on { background: var(--accent); }
+  .toggle-switch::after { content:''; position: absolute; width: 14px; height: 14px; background: #fff; border-radius: 50%; top: 3px; left: 3px; transition: transform 0.3s; }
+  .toggle-switch.on::after { transform: translateX(16px); }
+  
+  /* MAIN */
+  #main { margin-left: 220px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+  #topbar { background: var(--card); border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; box-shadow: var(--shadow); }
+  .topbar-title { font-size: 16px; font-weight: 600; }
+  .topbar-actions { display: flex; gap: 8px; }
+  
+  /* CONTENT */
+  #content { padding: 24px; flex: 1; }
+  .section { display: none; }
+  .section.active { display: block; }
+  
+  /* CARDS */
+  .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; margin-bottom: 20px; border: 1px solid var(--border); }
+  .card-title { font-size: 14px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  
+  /* KPI GRID */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .kpi { background: var(--card); border-radius: var(--radius); padding: 16px 20px; border: 1px solid var(--border); box-shadow: var(--shadow); }
+  .kpi-label { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .kpi-value { font-size: 22px; font-weight: 700; color: var(--text); }
+  .kpi-sub { font-size: 11px; color: var(--text2); margin-top: 3px; }
+  .kpi.green .kpi-value { color: var(--accent2); }
+  .kpi.red .kpi-value { color: var(--danger); }
+  .kpi.yellow .kpi-value { color: var(--accent3); }
+  
+  /* BUTTONS */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 7px; border: none; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.2s; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-secondary { background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--border); }
+  .btn-success { background: var(--accent2); color: #fff; }
+  .btn-success:hover { background: #059669; }
+  .btn-warning { background: var(--accent3); color: #fff; }
+  .btn-warning:hover { background: #d97706; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { background: #dc2626; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  
+  /* UPLOAD ZONE */
+  .upload-zone { border: 2px dashed var(--border); border-radius: var(--radius); padding: 40px; text-align: center; cursor: pointer; transition: all 0.2s; background: var(--bg); }
+  .upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: rgba(37,99,235,0.05); }
+  .upload-icon { font-size: 40px; margin-bottom: 12px; }
+  .upload-text { color: var(--text2); font-size: 14px; }
+  .upload-text strong { color: var(--accent); }
+  
+  /* TABS */
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 20px; overflow-x: auto; }
+  .tab { padding: 10px 18px; cursor: pointer; font-size: 13px; color: var(--text2); border-bottom: 2px solid transparent; white-space: nowrap; transition: all 0.2s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  
+  /* TABLE */
+  .table-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .search-box { flex: 1; min-width: 200px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg); color: var(--text); font-size: 13px; }
+  .search-box:focus { outline: none; border-color: var(--accent); }
+  select.page-size { padding: 7px 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg); color: var(--text); font-size: 13px; }
+  .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead { background: var(--bg3); }
+  th { padding: 10px 12px; text-align: left; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text2); cursor: pointer; white-space: nowrap; user-select: none; }
+  th:hover { color: var(--accent); }
+  td { padding: 9px 12px; border-top: 1px solid var(--border); }
+  tr:hover td { background: rgba(37,99,235,0.04); }
+  tr.warning-row td { background: rgba(245,158,11,0.08); }
+  tr.error-row td { background: rgba(239,68,68,0.08); }
+  .pagination { display: flex; align-items: center; gap: 6px; margin-top: 12px; justify-content: flex-end; }
+  .page-btn { padding: 5px 10px; border: 1px solid var(--border); border-radius: 5px; background: var(--card); color: var(--text); cursor: pointer; font-size: 12px; }
+  .page-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .page-btn:hover:not(.active) { background: var(--bg3); }
+  
+  /* ALERTS */
+  .alert-panel { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 20px; }
+  .alert-panel.error { background: rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.3); }
+  .alert-panel.success { background: rgba(16,185,129,0.1); border-color: rgba(16,185,129,0.3); }
+  .alert-title { font-weight: 600; font-size: 13px; margin-bottom: 8px; color: var(--accent3); display: flex; align-items: center; gap: 6px; }
+  .alert-panel.error .alert-title { color: var(--danger); }
+  .alert-panel.success .alert-title { color: var(--accent2); }
+  .alert-item { font-size: 12px; color: var(--text2); padding: 3px 0; cursor: pointer; }
+  .alert-item:hover { color: var(--accent); }
+  
+  /* CHART */
+  canvas { max-width: 100%; }
+  .chart-wrap { position: relative; }
+  
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--card); border-radius: var(--radius); padding: 24px; max-width: 560px; width: 90%; box-shadow: var(--shadow-lg); max-height: 90vh; overflow-y: auto; }
+  .modal h2 { font-size: 17px; font-weight: 700; margin-bottom: 16px; }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .form-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .form-group { flex: 1; min-width: 140px; }
+  .form-group label { display: block; font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+  .form-group input, .form-group select { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 13px; }
+  
+  /* REPORT PRINT */
+  .report-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 2px solid var(--accent); }
+  .badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge-green { background: rgba(16,185,129,0.15); color: var(--accent2); }
+  .badge-red { background: rgba(239,68,68,0.15); color: var(--danger); }
+  .badge-yellow { background: rgba(245,158,11,0.15); color: var(--accent3); }
+  .badge-blue { background: rgba(37,99,235,0.15); color: var(--accent); }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .pl-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .pl-row.total { font-weight: 700; font-size: 15px; border-bottom: 2px solid var(--border); }
+  .pl-row.profit { color: var(--accent2); font-weight: 700; }
+  .pl-row.loss { color: var(--danger); font-weight: 700; }
+  .redFlag { display: flex; gap: 10px; padding: 10px; border-radius: 7px; background: rgba(239,68,68,0.07); border: 1px solid rgba(239,68,68,0.2); margin-bottom: 8px; font-size: 13px; }
+  .redFlag-icon { color: var(--danger); font-size: 16px; }
+  
+  /* TEXTAREA */
+  textarea { width: 100%; min-height: 120px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); font-family: monospace; font-size: 12px; resize: vertical; }
+  textarea:focus { outline: none; border-color: var(--accent); }
+  
+  /* HELP */
+  .help-code { background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 12px; font-family: monospace; font-size: 12px; overflow-x: auto; color: var(--text2); }
+  
+  @media print {
+    #sidebar, #topbar, .no-print { display: none !important; }
+    #main { margin-left: 0; }
+    .card { box-shadow: none; border: 1px solid #ddd; }
+  }
+  
+  .tag { font-size: 10px; padding: 2px 7px; border-radius: 10px; font-weight: 600; }
+  .tag-d { background: rgba(37,99,235,0.15); color: var(--accent); }
+  .tag-c { background: rgba(16,185,129,0.15); color: var(--accent2); }
+  
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--text2); }
+  .empty-state .icon { font-size: 48px; margin-bottom: 16px; }
+  .empty-state p { font-size: 15px; margin-bottom: 8px; color: var(--text); font-weight: 500; }
+  .empty-state small { font-size: 13px; }
+  
+  .progress-bar { height: 8px; background: var(--bg3); border-radius: 4px; overflow: hidden; margin-top: 6px; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 4px; transition: width 0.5s; }
+  
+  .separator { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="logo">
+    <h1>📊 <span>Balanță</span><br>Contabilă</h1>
+    <span class="privacy-badge">🔒 Procesare locală</span>
+  </div>
+  <nav>
+    <div class="nav-item active" onclick="showSection('import')">
+      <span class="nav-icon">📂</span> Import Date
+    </div>
+    <div class="nav-item" onclick="showSection('tabel')" id="nav-tabel">
+      <span class="nav-icon">📋</span> Tabel Balanță
+    </div>
+    <div class="nav-item" onclick="showSection('rapoarte')" id="nav-rapoarte">
+      <span class="nav-icon">📈</span> Rapoarte
+    </div>
+    <div class="nav-item" onclick="showSection('export')">
+      <span class="nav-icon">💾</span> Export
+    </div>
+    <div class="nav-item" onclick="showSection('help')">
+      <span class="nav-icon">❓</span> Ajutor
+    </div>
+  </nav>
+  <div class="sidebar-bottom">
+    <div class="toggle-theme" onclick="toggleTheme()">
+      <div class="toggle-switch" id="themeSwitch"></div>
+      <span id="themeLabel">Mod luminos</span>
+    </div>
+    <div style="margin-top:12px;">
+      <button class="btn btn-secondary btn-sm" onclick="clearData()" style="width:100%">🗑️ Șterge datele</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <div id="topbar">
+    <div class="topbar-title" id="topbarTitle">📂 Import Date</div>
+    <div class="topbar-actions">
+      <button class="btn btn-secondary btn-sm no-print" onclick="showModal('helpModal')">❓ Format CSV</button>
+      <button class="btn btn-primary btn-sm no-print" onclick="showModal('clientModal')">📄 Raport Client</button>
+    </div>
+  </div>
+  
+  <div id="content">
+    
+    <!-- IMPORT -->
+    <div id="section-import" class="section active">
+      <div class="card">
+        <div class="card-title">📤 Metodă 1 – Încarcă fișier CSV</div>
+        <div class="upload-zone" id="dropZone" onclick="document.getElementById('fileInput').click()" 
+             ondragover="event.preventDefault();this.classList.add('drag')" 
+             ondragleave="this.classList.remove('drag')"
+             ondrop="handleDrop(event)">
+          <div class="upload-icon">📁</div>
+          <div class="upload-text">Trage fișierul CSV/TXT aici sau <strong>click pentru a încărca</strong></div>
+          <div style="margin-top:8px;font-size:12px;color:var(--text2)">Suportă: virgulă, punct și virgulă, tab. Decimal cu virgulă sau punct.</div>
+        </div>
+        <input type="file" id="fileInput" accept=".csv,.txt,.tsv" style="display:none" onchange="handleFile(this.files[0])">
+      </div>
+      
+      <div class="card">
+        <div class="card-title">📋 Metodă 2 – Lipește din Excel</div>
+        <textarea id="pasteArea" placeholder="Copiază din Excel (Ctrl+C) și lipește aici (Ctrl+V)..."></textarea>
+        <div style="margin-top:10px;display:flex;gap:8px;">
+          <button class="btn btn-primary" onclick="parsePaste()">✅ Procesează</button>
+          <button class="btn btn-secondary" onclick="loadDemo()">🎯 Încarcă set demo</button>
+        </div>
+      </div>
+      
+      <div id="importStatus"></div>
+    </div>
+    
+    <!-- TABEL -->
+    <div id="section-tabel" class="section">
+      <div id="warningsPanel"></div>
+      <div class="card">
+        <div class="table-controls">
+          <input type="text" class="search-box" id="searchInput" placeholder="🔍 Caută cont, denumire..." oninput="filterTable()">
+          <select class="page-size" id="pageSize" onchange="filterTable()">
+            <option value="25">25/pagină</option>
+            <option value="50">50/pagină</option>
+            <option value="100">100/pagină</option>
+          </select>
+          <span id="tableCount" style="font-size:12px;color:var(--text2)"></span>
+        </div>
+        <div class="table-wrap" id="tableWrap"></div>
+        <div class="pagination" id="pagination"></div>
+      </div>
+    </div>
+    
+    <!-- RAPOARTE -->
+    <div id="section-rapoarte" class="section">
+      <div class="tabs">
+        <div class="tab active" onclick="showTab('rezumat',this)">📊 Rezumat</div>
+        <div class="tab" onclick="showTab('pl',this)">💰 P&L</div>
+        <div class="tab" onclick="showTab('bilant',this)">🏦 Bilanț</div>
+        <div class="tab" onclick="showTab('cash',this)">💵 Cash & WC</div>
+        <div class="tab" onclick="showTab('tva',this)">🧾 TVA</div>
+        <div class="tab" onclick="showTab('anomalii',this)">🚨 Anomalii</div>
+      </div>
+      
+      <div id="tab-rezumat" class="tab-content active"></div>
+      <div id="tab-pl" class="tab-content"></div>
+      <div id="tab-bilant" class="tab-content"></div>
+      <div id="tab-cash" class="tab-content"></div>
+      <div id="tab-tva" class="tab-content"></div>
+      <div id="tab-anomalii" class="tab-content"></div>
+    </div>
+    
+    <!-- EXPORT -->
+    <div id="section-export" class="section">
+      <div class="card">
+        <div class="card-title">💾 Opțiuni Export</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px">
+          <div class="card" style="margin:0">
+            <div style="font-size:24px;margin-bottom:8px">🖨️</div>
+            <div style="font-weight:600;margin-bottom:6px">Export PDF</div>
+            <div style="font-size:12px;color:var(--text2);margin-bottom:12px">Deschide fereastra de printare a browserului și selectați "Salvare ca PDF".</div>
+            <button class="btn btn-primary" onclick="window.print()">🖨️ Print / Save as PDF</button>
+          </div>
+          <div class="card" style="margin:0">
+            <div style="font-size:24px;margin-bottom:8px">📊</div>
+            <div style="font-weight:600;margin-bottom:6px">Export CSV – Tabel</div>
+            <div style="font-size:12px;color:var(--text2);margin-bottom:12px">Exportă tabelul curent (cu filtrele aplicate) în format CSV.</div>
+            <button class="btn btn-success" onclick="exportTableCSV()">⬇️ Descarcă CSV Tabel</button>
+          </div>
+          <div class="card" style="margin:0">
+            <div style="font-size:24px;margin-bottom:8px">📋</div>
+            <div style="font-weight:600;margin-bottom:6px">Export CSV – Rapoarte</div>
+            <div style="font-size:12px;color:var(--text2);margin-bottom:12px">Exportă un rezumat al KPI-urilor și rapoartelor în CSV.</div>
+            <button class="btn btn-success" onclick="exportReportsCSV()">⬇️ Descarcă CSV Rapoarte</button>
+          </div>
+          <div class="card" style="margin:0">
+            <div style="font-size:24px;margin-bottom:8px">📄</div>
+            <div style="font-weight:600;margin-bottom:6px">Raport Client</div>
+            <div style="font-size:12px;color:var(--text2);margin-bottom:12px">Generează un raport personalizat pentru clientul tău, print-friendly.</div>
+            <button class="btn btn-warning" onclick="showModal('clientModal')">📄 Generează Raport</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- HELP -->
+    <div id="section-help" class="section">
+      <div class="card">
+        <div class="card-title">❓ Format CSV acceptat</div>
+        <p style="font-size:13px;color:var(--text2);margin-bottom:12px">Aplicația acceptă fișiere CSV cu coloane standard de balanță contabilă. Separatoarele acceptate: virgulă <code>,</code> punct și virgulă <code>;</code> sau tab. Valorile numerice pot folosi virgulă sau punct ca separator decimal.</p>
+        <div class="card-title" style="margin-top:16px">Exemplu CSV minim:</div>
+        <div class="help-code">Cont;DenumireCont;SoldInitialD;SoldInitialC;RulajD;RulajC;SoldFinalD;SoldFinalC
+101;Capital social;0;50000;0;0;0;50000
+1012;Capital subscris;0;50000;0;0;0;50000
+2131;Echipamente;30000;0;5000;0;35000;0
+4111;Clienți;0;0;80000;60000;20000;0
+5121;Conturi curente;15000;0;65000;50000;30000;0</div>
+        <div class="card-title" style="margin-top:16px">Coloane recunoscute automat:</div>
+        <div style="font-size:13px;color:var(--text2);line-height:1.8">
+          <strong>Cont:</strong> cont, account, simbol, cod<br>
+          <strong>Denumire:</strong> denumire, descriere, name, desc<br>
+          <strong>Sold Inițial D:</strong> si_d, sid, initial_d, soldInitialD<br>
+          <strong>Sold Inițial C:</strong> si_c, sic, initial_c, soldInitialC<br>
+          <strong>Rulaj D:</strong> rd, rulaj_d, debit, rulajD<br>
+          <strong>Rulaj C:</strong> rc, rulaj_c, credit, rulajC<br>
+          <strong>Sold Final D:</strong> sf_d, sfd, final_d, soldFinalD<br>
+          <strong>Sold Final C:</strong> sf_c, sfc, final_c, soldFinalC
+        </div>
+        <div class="card-title" style="margin-top:16px">Sfaturi:</div>
+        <div style="font-size:13px;color:var(--text2);line-height:1.8">
+          ✅ Prima linie trebuie să fie header (nume coloane)<br>
+          ✅ Sumele pot fi 0 (nu goale) pentru rândurile fără mișcare<br>
+          ✅ Conturile pot fi 3, 4 sau 6 cifre<br>
+          ✅ Datele rămân exclusiv în browser (nu se trimit nicăieri)
+        </div>
+      </div>
+    </div>
+    
+  </div>
+</div>
+
+<!-- MODAL: MAPARE COLOANE -->
+<div class="modal-overlay" id="mappingModal">
+  <div class="modal">
+    <h2>🗂️ Mapare Coloane</h2>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:16px">Nu am putut identifica automat toate coloanele. Te rog confirmă maparea:</p>
+    <div id="mappingFields"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('mappingModal')">Anulează</button>
+      <button class="btn btn-primary" onclick="confirmMapping()">✅ Confirmă</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: RAPORT CLIENT -->
+<div class="modal-overlay" id="clientModal">
+  <div class="modal">
+    <h2>📄 Generare Raport Client</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Nume client / firmă</label>
+        <input type="text" id="clientName" placeholder="ex: SC Exemplu SRL">
+      </div>
+      <div class="form-group">
+        <label>Consultant / Contabil</label>
+        <input type="text" id="consultantName" placeholder="ex: Ion Popescu">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Perioadă</label>
+        <input type="text" id="clientPeriod" placeholder="ex: Ian-Dec 2024">
+      </div>
+      <div class="form-group">
+        <label>Monedă</label>
+        <select id="clientCurrency">
+          <option>RON</option><option>EUR</option><option>USD</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('clientModal')">Anulează</button>
+      <button class="btn btn-primary" onclick="generateClientReport()">📄 Generează</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: HELP -->
+<div class="modal-overlay" id="helpModal">
+  <div class="modal">
+    <h2>❓ Format CSV</h2>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:12px">Exemplu de fișier CSV minim acceptat:</p>
+    <div class="help-code">Cont;Denumire;SID;SIC;RD;RC;SFD;SFC<br>101;Capital social;0;50000;0;0;0;50000<br>4111;Clienți;0;0;80000;60000;20000;0</div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="closeModal('helpModal')">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+let rawData = [];         // [{cont, denumire, sid, sic, rd, rc, sfd, sfc}, ...]
+let filteredData = [];
+let currentPage = 1;
+let sortCol = null;
+let sortDir = 1;
+let columnMap = {};       // detected column mapping
+let detectedHeaders = [];
+let rawCSVHeaders = [];
+let pendingRawRows = [];
+let isDark = false;
+
+// ============================================================
+// DEMO DATA
+// ============================================================
+const DEMO = `Cont;Denumire cont;Sold Initial D;Sold Initial C;Rulaj D;Rulaj C;Sold Final D;Sold Final C
+1012;Capital subscris;0;80000;0;0;0;80000
+106;Rezerve;0;15000;0;5000;0;20000
+121;Profit/Pierdere;0;0;0;45000;0;45000
+2131;Echipamente tehnologice;45000;0;12000;0;57000;0
+214;Mobilier;8000;0;0;0;8000;0
+301;Materii prime;5000;0;18000;15000;8000;0
+345;Produse finite;0;0;22000;18000;4000;0
+401;Furnizori;0;12000;35000;42000;0;19000
+4111;Clienți;8000;0;120000;105000;23000;0
+4426;TVA deductibilă;0;0;8500;8500;0;0
+4427;TVA colectată;0;0;9000;9500;0;500
+444;Impozit pe salarii;0;0;4500;4500;0;0
+455;Asociați-conturi curente;0;5000;2000;0;0;3000
+5121;Conturi la bănci;22000;0;115000;108000;29000;0
+5311;Casa în lei;3000;0;8500;9200;2300;0
+601;Cheltuieli materii prime;0;0;15000;0;15000;0
+605;Cheltuieli privind energia;0;0;4200;0;4200;0
+621;Cheltuieli cu colaboratori;0;0;8000;0;8000;0
+641;Cheltuieli cu salariile;0;0;28000;0;28000;0
+701;Venituri din vânzări;0;0;0;95000;0;95000
+706;Venituri din chirii;0;0;0;12000;0;12000`;
+
+// ============================================================
+// THEME
+// ============================================================
+function toggleTheme() {
+  isDark = !isDark;
+  document.body.classList.toggle('dark', isDark);
+  document.getElementById('themeSwitch').classList.toggle('on', isDark);
+  document.getElementById('themeLabel').textContent = isDark ? 'Mod întunecat' : 'Mod luminos';
+  localStorage.setItem('theme', isDark ? 'dark' : 'light');
+}
+
+function initTheme() {
+  const saved = localStorage.getItem('theme');
+  if (saved === 'dark') toggleTheme();
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+const sectionTitles = {
+  import: '📂 Import Date',
+  tabel: '📋 Tabel Balanță',
+  rapoarte: '📈 Rapoarte',
+  export: '💾 Export',
+  help: '❓ Ajutor'
+};
+
+function showSection(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('section-' + name).classList.add('active');
+  const navItems = document.querySelectorAll('.nav-item');
+  navItems.forEach(n => { if(n.textContent.includes(sectionTitles[name].split(' ')[1])) n.classList.add('active'); });
+  document.getElementById('topbarTitle').textContent = sectionTitles[name] || name;
+  if(name === 'rapoarte' && rawData.length) buildAllReports();
+}
+
+// ============================================================
+// MODALS
+// ============================================================
+function showModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.addEventListener('click', e => {
+  if(e.target.classList.contains('modal-overlay')) e.target.classList.remove('open');
+});
+
+// ============================================================
+// FILE HANDLING
+// ============================================================
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropZone').classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if(file) handleFile(file);
+}
+
+function handleFile(file) {
+  const reader = new FileReader();
+  reader.onload = ev => processCSV(ev.target.result);
+  reader.readAsText(file, 'UTF-8');
+}
+
+function parsePaste() {
+  const txt = document.getElementById('pasteArea').value.trim();
+  if(!txt) { alert('Lipește date din Excel mai întâi!'); return; }
+  processCSV(txt);
+}
+
+function loadDemo() {
+  document.getElementById('pasteArea').value = DEMO;
+  processCSV(DEMO);
+}
+
+// ============================================================
+// CSV PARSING
+// ============================================================
+function detectSeparator(line) {
+  const counts = { ';': 0, ',': 0, '\t': 0 };
+  for(const c of line) if(counts[c] !== undefined) counts[c]++;
+  return Object.entries(counts).sort((a,b) => b[1]-a[1])[0][0];
+}
+
+function parseNum(s) {
+  if(!s || s.toString().trim() === '') return 0;
+  let v = s.toString().trim().replace(/\s/g, '');
+  // handle 1.234,56 or 1,234.56
+  if(/\d\.\d{3},\d/.test(v)) v = v.replace(/\./g, '').replace(',', '.');
+  else if(/\d,\d{3}\.\d/.test(v)) v = v.replace(/,/g, '');
+  else v = v.replace(',', '.');
+  return parseFloat(v) || 0;
+}
+
+function processCSV(text) {
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  if(lines.length < 2) { showImportStatus('error', 'Fișierul are prea puține rânduri.'); return; }
+  
+  const sep = detectSeparator(lines[0]);
+  const headers = lines[0].split(sep).map(h => h.trim().replace(/^["']|["']$/g,''));
+  rawCSVHeaders = headers;
+  
+  const rows = lines.slice(1).filter(l => l.trim()).map(l =>
+    l.split(sep).map(v => v.trim().replace(/^["']|["']$/g,''))
+  );
+  pendingRawRows = rows;
+  
+  // Auto-detect column mapping
+  columnMap = autoMap(headers);
+  
+  // Check if mapping is complete
+  const required = ['cont', 'denumire'];
+  const missing = required.filter(k => columnMap[k] === undefined);
+  
+  if(missing.length > 0 || needsConfirmation(columnMap, headers)) {
+    showMappingModal(headers, columnMap);
+  } else {
+    applyMapping();
+  }
+}
+
+function autoMap(headers) {
+  const map = {};
+  const rules = {
+    cont: ['cont', 'account', 'simbol', 'cod', 'symbol', 'nr'],
+    denumire: ['denumire', 'descriere', 'name', 'desc', 'denumire cont', 'description'],
+    sid: ['si_d', 'sid', 'sold init d', 'sold initial d', 'soldinitd', 'soldinitialdebit', 'debit initial', 'initial_d', 'si d'],
+    sic: ['si_c', 'sic', 'sold init c', 'sold initial c', 'soldInitialC', 'soldinitialcredit', 'credit initial', 'initial_c', 'si c'],
+    rd: ['rd', 'rulaj d', 'rulaj_d', 'rulajd', 'debit', 'rulaj debit', 'td', 'total_d'],
+    rc: ['rc', 'rulaj c', 'rulaj_c', 'rulajc', 'credit', 'rulaj credit', 'tc', 'total_c'],
+    sfd: ['sf_d', 'sfd', 'sold final d', 'soldfinalD', 'soldfinaldebit', 'final_d', 'sf d'],
+    sfc: ['sf_c', 'sfc', 'sold final c', 'soldfinalC', 'soldfinalcredit', 'final_c', 'sf c'],
+  };
+  
+  headers.forEach((h, idx) => {
+    const hl = h.toLowerCase().replace(/[\s_-]+/g,' ').trim();
+    for(const [key, aliases] of Object.entries(rules)) {
+      if(map[key] === undefined && aliases.some(a => hl === a.toLowerCase() || hl.includes(a.toLowerCase()))) {
+        map[key] = idx;
+      }
+    }
+  });
+  return map;
+}
+
+function needsConfirmation(map, headers) {
+  // If we have fewer than 4 numeric cols, ask
+  const numCols = ['sid','sic','rd','rc','sfd','sfc'];
+  return numCols.filter(k => map[k] !== undefined).length < 4;
+}
+
+function showMappingModal(headers, currentMap) {
+  const cols = ['cont','denumire','sid','sic','rd','rc','sfd','sfc'];
+  const labels = { cont:'Cont', denumire:'Denumire', sid:'Sold Inițial D', sic:'Sold Inițial C', rd:'Rulaj D', rc:'Rulaj C', sfd:'Sold Final D', sfc:'Sold Final C' };
+  let html = '';
+  cols.forEach(col => {
+    html += `<div class="form-row" style="margin-bottom:8px;align-items:center">
+      <div style="min-width:130px;font-size:13px;font-weight:500">${labels[col]}</div>
+      <select class="page-size" id="map_${col}" style="flex:1">
+        <option value="-1">-- ignoră --</option>
+        ${headers.map((h,i) => `<option value="${i}" ${currentMap[col]===i?'selected':''}>${h}</option>`).join('')}
+      </select>
+    </div>`;
+  });
+  document.getElementById('mappingFields').innerHTML = html;
+  showModal('mappingModal');
+}
+
+function confirmMapping() {
+  const cols = ['cont','denumire','sid','sic','rd','rc','sfd','sfc'];
+  cols.forEach(col => {
+    const el = document.getElementById('map_' + col);
+    const val = parseInt(el.value);
+    columnMap[col] = val >= 0 ? val : undefined;
+  });
+  closeModal('mappingModal');
+  applyMapping();
+}
+
+function applyMapping() {
+  rawData = pendingRawRows.map((row, ri) => {
+    const get = k => columnMap[k] !== undefined ? (row[columnMap[k]] || '').trim() : '';
+    return {
+      _row: ri,
+      cont: get('cont'),
+      denumire: get('denumire'),
+      sid: parseNum(get('sid')),
+      sic: parseNum(get('sic')),
+      rd: parseNum(get('rd')),
+      rc: parseNum(get('rc')),
+      sfd: parseNum(get('sfd')),
+      sfc: parseNum(get('sfc')),
+      _issues: []
+    };
+  }).filter(r => r.cont);
+  
+  validateData();
+  filteredData = [...rawData];
+  showImportStatus('success', `✅ ${rawData.length} rânduri importate cu succes.`);
+  buildTable();
+  buildAllReports();
+  
+  // Save to localStorage
+  try { localStorage.setItem('balanta_data', JSON.stringify({rawData, columnMap})); } catch(e) {}
+  
+  // Auto-navigate to table
+  setTimeout(() => showSection('tabel'), 800);
+}
+
+// ============================================================
+// VALIDATION
+// ============================================================
+function validateData() {
+  let issues = [];
+  let totalRD = 0, totalRC = 0;
+  
+  rawData.forEach((r, i) => {
+    r._issues = [];
+    if(!r.cont) { r._issues.push('Cont lipsă'); }
+    const vals = [r.sid, r.sic, r.rd, r.rc, r.sfd, r.sfc];
+    if(vals.every(v => v === 0)) r._issues.push('Toate valorile sunt zero');
+    
+    // Verifică sold final calculat
+    if((r.sid || r.sic || r.rd || r.rc) && (r.sfd || r.sfc)) {
+      const calcD = Math.max(0, (r.sid - r.sic) + (r.rd - r.rc));
+      const calcC = Math.max(0, (r.sic - r.sid) + (r.rc - r.rd));
+      const sfCalcD = Math.round(calcD);
+      const sfCalcC = Math.round(calcC);
+      const sfActD = Math.round(r.sfd);
+      const sfActC = Math.round(r.sfc);
+      if(Math.abs(sfCalcD - sfActD) > 1 && Math.abs(sfCalcC - sfActC) > 1) {
+        r._issues.push(`Sold final inconsistent (calculat: ${fmt(sfCalcD)}D / ${fmt(sfCalcC)}C)`);
+      }
+    }
+    
+    totalRD += r.rd;
+    totalRC += r.rc;
+  });
+  
+  const diff = Math.abs(totalRD - totalRC);
+  if(diff > 1) {
+    issues.push(`Diferență total rulaj D vs C: ${fmt(diff)} RON`);
+  }
+  
+  const allIssues = rawData.flatMap(r => r._issues.map(iss => ({cont: r.cont, iss})));
+  renderWarnings([...issues.map(i => ({cont:'Global', iss: i})), ...allIssues]);
+}
+
+function renderWarnings(issues) {
+  const panel = document.getElementById('warningsPanel');
+  if(!issues.length) { panel.innerHTML = '<div class="alert-panel success"><div class="alert-title">✅ Validare OK</div><div class="alert-item">Nu au fost detectate probleme de consistență.</div></div>'; return; }
+  panel.innerHTML = `<div class="alert-panel">
+    <div class="alert-title">⚠️ Atenționări (${issues.length})</div>
+    ${issues.map(({cont, iss}) => `<div class="alert-item" onclick="jumpToRow('${cont}')">▸ Cont ${cont}: ${iss}</div>`).join('')}
+  </div>`;
+}
+
+function jumpToRow(cont) {
+  document.getElementById('searchInput').value = cont;
+  filterTable();
+  showSection('tabel');
+}
+
+// ============================================================
+// TABLE
+// ============================================================
+function buildTable() {
+  filteredData = [...rawData];
+  currentPage = 1;
+  renderTable();
+}
+
+function filterTable() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  filteredData = rawData.filter(r =>
+    r.cont.toLowerCase().includes(q) || r.denumire.toLowerCase().includes(q)
+  );
+  currentPage = 1;
+  renderTable();
+}
+
+function sortTable(col) {
+  if(sortCol === col) sortDir = -sortDir; else { sortCol = col; sortDir = 1; }
+  filteredData.sort((a,b) => {
+    let va = a[col], vb = b[col];
+    if(typeof va === 'string') return sortDir * va.localeCompare(vb);
+    return sortDir * (va - vb);
+  });
+  renderTable();
+}
+
+function renderTable() {
+  if(!rawData.length) {
+    document.getElementById('tableWrap').innerHTML = '<div class="empty-state"><div class="icon">📋</div><p>Nu există date încărcate</p><small>Mergi la "Import Date" pentru a încărca o balanță</small></div>';
+    return;
+  }
+  const ps = parseInt(document.getElementById('pageSize').value) || 25;
+  const total = filteredData.length;
+  const pages = Math.ceil(total / ps);
+  const start = (currentPage - 1) * ps;
+  const page = filteredData.slice(start, start + ps);
+  
+  document.getElementById('tableCount').textContent = `${total} rânduri`;
+  
+  const cols = ['cont','denumire','sid','sic','rd','rc','sfd','sfc'];
+  const labels = { cont:'Cont', denumire:'Denumire', sid:'SI D', sic:'SI C', rd:'Rulaj D', rc:'Rulaj C', sfd:'SF D', sfc:'SF C' };
+  
+  let html = `<table><thead><tr>`;
+  cols.forEach(c => {
+    const arrow = sortCol === c ? (sortDir > 0 ? ' ↑' : ' ↓') : '';
+    html += `<th onclick="sortTable('${c}')">${labels[c]}${arrow}</th>`;
+  });
+  html += `<th>Status</th></tr></thead><tbody>`;
+  
+  page.forEach(r => {
+    const cls = r._issues.length ? (r._issues.some(i => i.includes('lipsă')) ? 'error-row' : 'warning-row') : '';
+    html += `<tr class="${cls}">`;
+    html += `<td><strong>${r.cont}</strong></td>`;
+    html += `<td>${r.denumire}</td>`;
+    ['sid','sic','rd','rc','sfd','sfc'].forEach(k => {
+      html += `<td style="text-align:right;font-family:monospace">${r[k] ? fmt(r[k]) : '<span style="color:var(--text2)">-</span>'}</td>`;
+    });
+    html += `<td>${r._issues.length ? `<span class="badge badge-yellow">⚠️ ${r._issues.length}</span>` : '<span class="badge badge-green">✓</span>'}</td>`;
+    html += `</tr>`;
+  });
+  html += `</tbody></table>`;
+  document.getElementById('tableWrap').innerHTML = html;
+  
+  // Pagination
+  let pag = '';
+  for(let i = 1; i <= Math.min(pages, 10); i++) {
+    pag += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="goPage(${i})">${i}</button>`;
+  }
+  if(pages > 10) pag += `<span style="color:var(--text2);font-size:12px">... ${pages} pagini</span>`;
+  document.getElementById('pagination').innerHTML = pag;
+}
+
+function goPage(p) { currentPage = p; renderTable(); }
+
+// ============================================================
+// REPORTS
+// ============================================================
+function buildAllReports() {
+  if(!rawData.length) return;
+  buildRezumat();
+  buildPL();
+  buildBilant();
+  buildCash();
+  buildTVA();
+  buildAnomalii();
+}
+
+function getContClass(cont) { return parseInt(cont.charAt(0)) || 0; }
+function getContSubClass(cont) { return parseInt(cont.substring(0, 2)) || 0; }
+
+function fmt(n, dec=0) {
+  if(n === undefined || n === null || isNaN(n)) return '0';
+  return n.toLocaleString('ro-RO', {minimumFractionDigits: dec, maximumFractionDigits: dec});
+}
+
+function fmtC(n) { return fmt(n, 2); }
+
+// Rezumat
+function buildRezumat() {
+  const totalRD = rawData.reduce((s,r) => s + r.rd, 0);
+  const totalRC = rawData.reduce((s,r) => s + r.rc, 0);
+  const diff = totalRD - totalRC;
+  const nConts = rawData.length;
+  const totalActive = rawData.filter(r => ['1','2','3','4','5'].includes(r.cont[0])).reduce((s,r) => s + r.sfd - r.sfc, 0);
+  
+  // Top 10 conts by total rulaj
+  const topConts = [...rawData].sort((a,b) => (b.rd+b.rc)-(a.rd+a.rc)).slice(0,10);
+  
+  // Observations
+  const obs = generateObservations();
+  
+  // Bar chart data
+  const maxRulaj = Math.max(...topConts.map(r => r.rd + r.rc));
+  
+  let html = `
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">Total Rulaj Debit</div><div class="kpi-value">${fmt(totalRD)}</div><div class="kpi-sub">RON</div></div>
+    <div class="kpi"><div class="kpi-label">Total Rulaj Credit</div><div class="kpi-value">${fmt(totalRC)}</div><div class="kpi-sub">RON</div></div>
+    <div class="kpi ${Math.abs(diff) < 1 ? 'green' : 'red'}"><div class="kpi-label">Diferență D-C</div><div class="kpi-value">${fmt(Math.abs(diff))}</div><div class="kpi-sub">${Math.abs(diff) < 1 ? '✓ Echilibrată' : '⚠️ Dezechilibru'}</div></div>
+    <div class="kpi"><div class="kpi-label">Nr. Conturi</div><div class="kpi-value">${nConts}</div><div class="kpi-sub">active</div></div>
+  </div>
+  
+  <div class="grid-2" style="margin-bottom:20px">
+    <div class="card" style="margin:0">
+      <div class="card-title">📊 Top 10 Conturi după Rulaj</div>
+      ${topConts.map(r => {
+        const pct = maxRulaj > 0 ? ((r.rd+r.rc)/maxRulaj*100) : 0;
+        return `<div style="margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px">
+            <span><strong>${r.cont}</strong> ${r.denumire.substring(0,25)}</span>
+            <span>${fmt(r.rd+r.rc)}</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="card" style="margin:0">
+      <div class="card-title">💡 Observații Automate</div>
+      ${obs.map(o => `<div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;display:flex;gap:8px"><span>${o.icon}</span><span>${o.text}</span></div>`).join('')}
+    </div>
+  </div>`;
+  
+  document.getElementById('tab-rezumat').innerHTML = html;
+}
+
+function generateObservations() {
+  const obs = [];
+  const ch = rawData.filter(r => r.cont[0] === '6').reduce((s,r) => s + r.rd, 0);
+  const vn = rawData.filter(r => r.cont[0] === '7').reduce((s,r) => s + r.rc, 0);
+  const clienti = rawData.find(r => r.cont === '4111');
+  const furn = rawData.find(r => r.cont === '401');
+  const casa = rawData.find(r => r.cont.startsWith('531'));
+  const banca = rawData.find(r => r.cont.startsWith('512'));
+  
+  if(vn > 0 && ch > 0) {
+    const marg = ((vn-ch)/vn*100).toFixed(1);
+    obs.push({icon: marg > 0 ? '✅' : '❌', text: `Marjă estimativă: ${marg}% (V:${fmt(vn)} / Ch:${fmt(ch)})`});
+  }
+  if(clienti && clienti.sfd > 0) {
+    obs.push({icon:'💳', text: `Creanțe clienți semnificative: ${fmt(clienti.sfd)} RON (cont 4111)`});
+  }
+  if(furn && furn.sfc > 0) {
+    obs.push({icon:'📦', text: `Datorii furnizori: ${fmt(furn.sfc)} RON (cont 401)`});
+  }
+  if(casa && casa.sfd < 0) {
+    obs.push({icon:'🚨', text: `Sold negativ la Casă (531) – posibil eroare contabilă!`});
+  }
+  if(banca && banca.sfd > 0) {
+    obs.push({icon:'🏦', text: `Disponibil bancă: ${fmt(banca.sfd)} RON (cont 512)`});
+  }
+  const alteCh = rawData.filter(r => r.cont.startsWith('641')).reduce((s,r) => s + r.rd, 0);
+  if(alteCh > 0) obs.push({icon:'👥', text: `Cheltuieli cu personalul: ${fmt(alteCh)} RON`});
+  if(obs.length === 0) obs.push({icon:'ℹ️', text:'Date insuficiente pentru observații detaliate'});
+  return obs;
+}
+
+// P&L
+function buildPL() {
+  const venituri = rawData.filter(r => r.cont[0] === '7');
+  const cheltuieli = rawData.filter(r => r.cont[0] === '6');
+  const totalV = venituri.reduce((s,r) => s + r.rc, 0);
+  const totalCh = cheltuieli.reduce((s,r) => s + r.rd, 0);
+  const rez = totalV - totalCh;
+  
+  let html = `
+  <div class="card">
+    <div class="card-title">💰 Profit & Loss Estimativ</div>
+    <div style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:12px">
+      ℹ️ <em>Estimare pe baza balanței; nu înlocuiește închiderea oficială a exercițiului.</em>
+    </div>
+    
+    <div style="font-weight:700;font-size:13px;color:var(--accent2);margin-bottom:8px;padding-bottom:6px;border-bottom:2px solid var(--accent2)">VENITURI (Clasa 7)</div>
+    ${venituri.map(r => `<div class="pl-row"><span>${r.cont} – ${r.denumire}</span><span style="color:var(--accent2)">${fmt(r.rc)} RON</span></div>`).join('')}
+    <div class="pl-row total"><span>TOTAL VENITURI</span><span style="color:var(--accent2)">${fmt(totalV)} RON</span></div>
+    
+    <div style="font-weight:700;font-size:13px;color:var(--danger);margin:16px 0 8px;padding-bottom:6px;border-bottom:2px solid var(--danger)">CHELTUIELI (Clasa 6)</div>
+    ${cheltuieli.map(r => `<div class="pl-row"><span>${r.cont} – ${r.denumire}</span><span style="color:var(--danger)">(${fmt(r.rd)}) RON</span></div>`).join('')}
+    <div class="pl-row total"><span>TOTAL CHELTUIELI</span><span style="color:var(--danger)">(${fmt(totalCh)}) RON</span></div>
+    
+    <hr class="separator">
+    <div class="pl-row total ${rez >= 0 ? 'profit' : 'loss'}">
+      <span>${rez >= 0 ? '✅ PROFIT BRUT ESTIMATIV' : '❌ PIERDERE ESTIMATIVĂ'}</span>
+      <span>${fmt(Math.abs(rez))} RON</span>
+    </div>
+    ${totalV > 0 ? `<div style="font-size:12px;color:var(--text2);margin-top:8px">Marjă netă estimativă: ${((rez/totalV)*100).toFixed(1)}%</div>` : ''}
+  </div>`;
+  
+  document.getElementById('tab-pl').innerHTML = html;
+}
+
+// Bilanț
+function buildBilant() {
+  const active = {
+    'Imobilizări (Cl. 2)': rawData.filter(r => r.cont[0]==='2').reduce((s,r)=>s+r.sfd-r.sfc,0),
+    'Stocuri (Cl. 3)': rawData.filter(r => r.cont[0]==='3').reduce((s,r)=>s+r.sfd-r.sfc,0),
+    'Creanțe (Cl. 4 – activ)': rawData.filter(r => r.cont[0]==='4' && r.sfd>r.sfc).reduce((s,r)=>s+r.sfd-r.sfc,0),
+    'Trezorerie (Cl. 5)': rawData.filter(r => r.cont[0]==='5').reduce((s,r)=>s+r.sfd-r.sfc,0),
+  };
+  const pasive = {
+    'Capital propriu (Cl. 1)': rawData.filter(r => r.cont[0]==='1').reduce((s,r)=>s+r.sfc-r.sfd,0),
+    'Datorii (Cl. 4 – pasiv)': rawData.filter(r => r.cont[0]==='4' && r.sfc>r.sfd).reduce((s,r)=>s+r.sfc-r.sfd,0),
+  };
+  
+  const totalA = Object.values(active).reduce((s,v)=>s+v,0);
+  const totalP = Object.values(pasive).reduce((s,v)=>s+v,0);
+  
+  // Key accounts
+  const keyConts = ['401','4111','5311','5121','455','457','1012','106'];
+  const keyFound = rawData.filter(r => keyConts.includes(r.cont));
+  
+  let html = `
+  <div class="grid-2">
+    <div class="card" style="margin:0">
+      <div class="card-title" style="color:var(--accent2)">ACTIVE</div>
+      ${Object.entries(active).map(([k,v]) => `<div class="pl-row"><span>${k}</span><span>${fmt(v)} RON</span></div>`).join('')}
+      <div class="pl-row total"><span>TOTAL ACTIVE</span><span style="color:var(--accent2)">${fmt(totalA)} RON</span></div>
+    </div>
+    <div class="card" style="margin:0">
+      <div class="card-title" style="color:var(--accent)">PASIVE</div>
+      ${Object.entries(pasive).map(([k,v]) => `<div class="pl-row"><span>${k}</span><span>${fmt(v)} RON</span></div>`).join('')}
+      <div class="pl-row total"><span>TOTAL PASIVE</span><span style="color:var(--accent)">${fmt(totalP)} RON</span></div>
+      ${Math.abs(totalA-totalP) > 1 ? `<div style="color:var(--danger);font-size:12px;margin-top:8px">⚠️ Dezechilibru bilanț: ${fmt(Math.abs(totalA-totalP))} RON</div>` : `<div style="color:var(--accent2);font-size:12px;margin-top:8px">✅ Bilanț echilibrat</div>`}
+    </div>
+  </div>
+  
+  ${keyFound.length ? `<div class="card" style="margin-top:16px">
+    <div class="card-title">🔑 Conturi Cheie</div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Cont</th><th>Denumire</th><th>Sold Final D</th><th>Sold Final C</th><th>Net</th></tr></thead>
+      <tbody>
+        ${keyFound.map(r => `<tr>
+          <td><strong>${r.cont}</strong></td>
+          <td>${r.denumire}</td>
+          <td style="text-align:right;font-family:monospace">${r.sfd ? fmt(r.sfd) : '-'}</td>
+          <td style="text-align:right;font-family:monospace">${r.sfc ? fmt(r.sfc) : '-'}</td>
+          <td style="text-align:right;font-family:monospace;font-weight:600">${fmt(r.sfd-r.sfc)}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table></div>
+  </div>` : ''}`;
+  
+  document.getElementById('tab-bilant').innerHTML = html;
+}
+
+// Cash
+function buildCash() {
+  const cash512 = rawData.filter(r => r.cont.startsWith('512')).reduce((s,r)=>s+r.sfd-r.sfc, 0);
+  const cash531 = rawData.filter(r => r.cont.startsWith('531')).reduce((s,r)=>s+r.sfd-r.sfc, 0);
+  const totalCash = cash512 + cash531;
+  const creante = rawData.filter(r => r.cont==='4111').reduce((s,r)=>s+r.sfd-r.sfc, 0);
+  const datorii = rawData.filter(r => r.cont==='401').reduce((s,r)=>s+r.sfc-r.sfd, 0);
+  const wc = totalCash + creante - datorii;
+  
+  const venituri = rawData.filter(r=>r.cont[0]==='7').reduce((s,r)=>s+r.rc, 0);
+  const cheltuieli = rawData.filter(r=>r.cont[0]==='6').reduce((s,r)=>s+r.rd, 0);
+  const dso = venituri > 0 ? (creante / venituri * 365).toFixed(0) : 'N/A';
+  const dpo = cheltuieli > 0 ? (datorii / cheltuieli * 365).toFixed(0) : 'N/A';
+  
+  let html = `
+  <div class="kpi-grid">
+    <div class="kpi ${totalCash >= 0 ? 'green' : 'red'}">
+      <div class="kpi-label">💰 Total Cash</div>
+      <div class="kpi-value">${fmt(totalCash)}</div>
+      <div class="kpi-sub">Bancă + Casă</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">👥 Creanțe Clienți</div>
+      <div class="kpi-value">${fmt(creante)}</div>
+      <div class="kpi-sub">Cont 4111</div>
+    </div>
+    <div class="kpi ${datorii > 0 ? 'red' : 'green'}">
+      <div class="kpi-label">📦 Datorii Furnizori</div>
+      <div class="kpi-value">${fmt(datorii)}</div>
+      <div class="kpi-sub">Cont 401</div>
+    </div>
+    <div class="kpi ${wc >= 0 ? 'green' : 'red'}">
+      <div class="kpi-label">📊 Working Capital</div>
+      <div class="kpi-value">${fmt(wc)}</div>
+      <div class="kpi-sub">${wc >= 0 ? 'Pozitiv ✓' : 'Negativ ⚠️'}</div>
+    </div>
+  </div>
+  
+  <div class="grid-2">
+    <div class="card" style="margin:0">
+      <div class="card-title">🏦 Detaliu Cash</div>
+      <div class="pl-row"><span>Bănci (512x)</span><span>${fmt(cash512)} RON</span></div>
+      <div class="pl-row"><span>Casă (531x)</span><span>${fmt(cash531)} RON</span></div>
+      <div class="pl-row total"><span>Total</span><span>${fmt(totalCash)} RON</span></div>
+    </div>
+    <div class="card" style="margin:0">
+      <div class="card-title">📅 Indicatori Rotație (estimativi)</div>
+      <div class="pl-row"><span>DSO – Zile creanțe</span><span>${dso} zile</span></div>
+      <div class="pl-row"><span>DPO – Zile datorii</span><span>${dpo} zile</span></div>
+      <div style="font-size:11px;color:var(--text2);margin-top:8px">* Calculat pe baza rulajului anual estimat</div>
+    </div>
+  </div>`;
+  
+  document.getElementById('tab-cash').innerHTML = html;
+}
+
+// TVA
+function buildTVA() {
+  const r4426 = rawData.find(r => r.cont==='4426');
+  const r4427 = rawData.find(r => r.cont==='4427');
+  const r4423 = rawData.find(r => r.cont==='4423');
+  const r4424 = rawData.find(r => r.cont==='4424');
+  
+  if(!r4426 && !r4427 && !r4423 && !r4424) {
+    document.getElementById('tab-tva').innerHTML = '<div class="empty-state"><div class="icon">🧾</div><p>Nu au fost găsite conturi TVA</p><small>Conturile 4426, 4427, 4423, 4424 nu există în balanță</small></div>';
+    return;
+  }
+  
+  const tvaDeduct = r4426 ? (r4426.rd - r4426.rc) : 0;
+  const tvaColect = r4427 ? (r4427.rc - r4427.rd) : 0;
+  const tvaDePlata = r4423 ? (r4423.sfc - r4423.sfd) : 0;
+  const tvaDeRecu = r4424 ? (r4424.sfd - r4424.sfc) : 0;
+  const pozitie = tvaColect - tvaDeduct;
+  
+  let html = `
+  <div class="kpi-grid">
+    ${r4426 ? `<div class="kpi green"><div class="kpi-label">4426 – TVA Deductibilă</div><div class="kpi-value">${fmt(tvaDeduct)}</div><div class="kpi-sub">RON</div></div>` : ''}
+    ${r4427 ? `<div class="kpi yellow"><div class="kpi-label">4427 – TVA Colectată</div><div class="kpi-value">${fmt(tvaColect)}</div><div class="kpi-sub">RON</div></div>` : ''}
+    ${r4423 ? `<div class="kpi red"><div class="kpi-label">4423 – TVA de Plată</div><div class="kpi-value">${fmt(tvaDePlata)}</div><div class="kpi-sub">RON</div></div>` : ''}
+    ${r4424 ? `<div class="kpi green"><div class="kpi-label">4424 – TVA de Recuperat</div><div class="kpi-value">${fmt(tvaDeRecu)}</div><div class="kpi-sub">RON</div></div>` : ''}
+  </div>
+  
+  <div class="card">
+    <div class="card-title">📊 Poziție TVA Estimativă</div>
+    <div class="pl-row"><span>TVA Colectată (de plătit)</span><span style="color:var(--danger)">${fmt(tvaColect)} RON</span></div>
+    <div class="pl-row"><span>TVA Deductibilă (de recuperat)</span><span style="color:var(--accent2)">${fmt(tvaDeduct)} RON</span></div>
+    <div class="pl-row total ${pozitie >= 0 ? 'loss' : 'profit'}">
+      <span>${pozitie >= 0 ? '📤 TVA de Plată' : '📥 TVA de Recuperat'}</span>
+      <span>${fmt(Math.abs(pozitie))} RON</span>
+    </div>
+    <div style="background:rgba(37,99,235,0.08);border-radius:8px;padding:10px;margin-top:12px;font-size:12px;color:var(--text2)">
+      ℹ️ Aceasta este o poziție estimativă bazată pe rulajele din balanță. Reconcilierea finală TVA trebuie efectuată prin decontul D300.
+    </div>
+  </div>`;
+  
+  document.getElementById('tab-tva').innerHTML = html;
+}
+
+// Anomalii
+function buildAnomalii() {
+  const flags = [];
+  
+  const totalRD = rawData.reduce((s,r)=>s+r.rd,0);
+  const totalRC = rawData.reduce((s,r)=>s+r.rc,0);
+  const diff = Math.abs(totalRD-totalRC);
+  if(diff > 1) flags.push({sev:'high', icon:'🔴', text:`Dezechilibru Total: diferență D-C de ${fmt(diff)} RON`, cont:'Global'});
+  
+  rawData.forEach(r => {
+    const total = r.rd + r.rc;
+    if(total === 0 && r.sid === 0 && r.sic === 0 && r.sfd === 0 && r.sfc === 0) {
+      flags.push({sev:'low', icon:'⚪', text:`Cont ${r.cont} (${r.denumire}) – toate valorile zero`, cont: r.cont});
+    }
+    if(r.cont.startsWith('531') && r.sfd < 0) {
+      flags.push({sev:'high', icon:'🔴', text:`Cont casă ${r.cont} cu sold negativ: ${fmt(r.sfd)} RON`, cont: r.cont});
+    }
+    if(r.cont[0]==='7' && r.sfd > 0 && r.sfd > 10000) {
+      flags.push({sev:'med', icon:'🟡', text:`Cont venituri ${r.cont} cu sold final debit ridicat: ${fmt(r.sfd)} RON (neobișnuit)`, cont: r.cont});
+    }
+    if(r.cont[0]==='6' && r.sfc > 0 && r.sfc > 10000) {
+      flags.push({sev:'med', icon:'🟡', text:`Cont cheltuieli ${r.cont} cu sold final credit: ${fmt(r.sfc)} RON`, cont: r.cont});
+    }
+    const rulajTotal = r.rd + r.rc;
+    if(rulajTotal > 1000000) {
+      flags.push({sev:'low', icon:'🟠', text:`Rulaj foarte mare la ${r.cont}: ${fmt(rulajTotal)} RON – verifică înregistrările`, cont: r.cont});
+    }
+    if(r.cont === '455' && r.sfc > 50000) {
+      flags.push({sev:'med', icon:'🟡', text:`Datorii față de asociați (455) semnificative: ${fmt(r.sfc)} RON`, cont: r.cont});
+    }
+  });
+  
+  flags.sort((a,b) => ({'high':0,'med':1,'low':2}[a.sev]) - ({'high':0,'med':1,'low':2}[b.sev]));
+  const top15 = flags.slice(0,15);
+  
+  let html = `
+  <div class="kpi-grid" style="margin-bottom:20px">
+    <div class="kpi ${flags.filter(f=>f.sev==='high').length > 0 ? 'red' : 'green'}">
+      <div class="kpi-label">🔴 Riscuri Majore</div>
+      <div class="kpi-value">${flags.filter(f=>f.sev==='high').length}</div>
+    </div>
+    <div class="kpi yellow">
+      <div class="kpi-label">🟡 Atenționări</div>
+      <div class="kpi-value">${flags.filter(f=>f.sev==='med').length}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">🟠 Observații</div>
+      <div class="kpi-value">${flags.filter(f=>f.sev==='low').length}</div>
+    </div>
+    <div class="kpi ${flags.length === 0 ? 'green' : ''}">
+      <div class="kpi-label">Total Semnalizări</div>
+      <div class="kpi-value">${flags.length}</div>
+    </div>
+  </div>`;
+  
+  if(top15.length === 0) {
+    html += '<div class="alert-panel success"><div class="alert-title">✅ Nu au fost detectate anomalii</div><div class="alert-item">Balanța pare corectă conform regulilor verificate.</div></div>';
+  } else {
+    html += top15.map(f => `
+      <div class="redFlag">
+        <div class="redFlag-icon">${f.icon}</div>
+        <div>
+          <div style="font-weight:600;margin-bottom:2px">${f.text}</div>
+          ${f.cont !== 'Global' ? `<span class="badge badge-blue" onclick="jumpToRow('${f.cont}')" style="cursor:pointer">🔍 Mergi la cont ${f.cont}</span>` : ''}
+        </div>
+      </div>`).join('');
+  }
+  
+  html += `<div style="margin-top:16px;font-size:12px;color:var(--text2)">ℹ️ Regulile de detecție sunt euristice. Verificarea finală rămâne responsabilitatea contabilului autorizat.</div>`;
+  
+  document.getElementById('tab-anomalii').innerHTML = html;
+}
+
+// ============================================================
+// TABS
+// ============================================================
+function showTab(name, el) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  el.classList.add('active');
+}
+
+// ============================================================
+// EXPORT
+// ============================================================
+function exportTableCSV() {
+  if(!filteredData.length) { alert('Nu există date de exportat.'); return; }
+  const headers = ['Cont','Denumire','SoldInitD','SoldInitC','RulajD','RulajC','SoldFinalD','SoldFinalC','Status'];
+  const rows = filteredData.map(r => [r.cont, r.denumire, r.sid, r.sic, r.rd, r.rc, r.sfd, r.sfc, r._issues.join('; ')]);
+  downloadCSV('balanta_export.csv', [headers, ...rows]);
+}
+
+function exportReportsCSV() {
+  if(!rawData.length) { alert('Nu există date de exportat.'); return; }
+  const totalRD = rawData.reduce((s,r)=>s+r.rd,0);
+  const totalRC = rawData.reduce((s,r)=>s+r.rc,0);
+  const venituri = rawData.filter(r=>r.cont[0]==='7').reduce((s,r)=>s+r.rc,0);
+  const cheltuieli = rawData.filter(r=>r.cont[0]==='6').reduce((s,r)=>s+r.rd,0);
+  const rows = [
+    ['Indicator','Valoare','Monedă'],
+    ['Total Rulaj Debit', totalRD, 'RON'],
+    ['Total Rulaj Credit', totalRC, 'RON'],
+    ['Diferenta D-C', totalRD-totalRC, 'RON'],
+    ['Total Venituri (Cl.7)', venituri, 'RON'],
+    ['Total Cheltuieli (Cl.6)', cheltuieli, 'RON'],
+    ['Rezultat Estimativ', venituri-cheltuieli, 'RON'],
+    ['Nr. Conturi', rawData.length, '-'],
+  ];
+  downloadCSV('balanta_rapoarte.csv', rows);
+}
+
+function downloadCSV(filename, rows) {
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(';')).join('\n');
+  const blob = new Blob(['\uFEFF' + csv], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+// ============================================================
+// CLIENT REPORT
+// ============================================================
+function generateClientReport() {
+  if(!rawData.length) { alert('Importă mai întâi date!'); closeModal('clientModal'); return; }
+  const client = document.getElementById('clientName').value || 'Client';
+  const consultant = document.getElementById('consultantName').value || '______';
+  const period = document.getElementById('clientPeriod').value || '–';
+  const currency = document.getElementById('clientCurrency').value || 'RON';
+  const now = new Date().toLocaleString('ro-RO');
+  
+  const totalRD = rawData.reduce((s,r)=>s+r.rd,0);
+  const totalRC = rawData.reduce((s,r)=>s+r.rc,0);
+  const venituri = rawData.filter(r=>r.cont[0]==='7').reduce((s,r)=>s+r.rc,0);
+  const cheltuieli = rawData.filter(r=>r.cont[0]==='6').reduce((s,r)=>s+r.rd,0);
+  const rez = venituri - cheltuieli;
+  const cash = rawData.filter(r=>r.cont[0]==='5').reduce((s,r)=>s+r.sfd-r.sfc,0);
+  const topConts = [...rawData].sort((a,b)=>(b.rd+b.rc)-(a.rd+a.rc)).slice(0,5);
+  
+  const html = `<!DOCTYPE html><html lang="ro"><head><meta charset="UTF-8">
+  <title>Raport Client – ${client}</title>
+  <style>
+    body{font-family:'Segoe UI',sans-serif;max-width:900px;margin:40px auto;color:#1e293b;padding:0 24px}
+    h1{font-size:26px;color:#1e293b}.accent{color:#2563eb}
+    .header{display:flex;justify-content:space-between;border-bottom:3px solid #2563eb;padding-bottom:16px;margin-bottom:24px}
+    .kpi-g{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+    .kpi{background:#f8fafc;border-radius:8px;padding:14px;border:1px solid #e2e8f0}
+    .kpi-l{font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:0.05em}
+    .kpi-v{font-size:20px;font-weight:700;margin:4px 0}
+    .green{color:#10b981}.red{color:#ef4444}.blue{color:#2563eb}
+    table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:20px}
+    th{background:#f1f5f9;padding:8px 12px;text-align:left;font-size:11px;text-transform:uppercase;color:#64748b}
+    td{padding:8px 12px;border-top:1px solid #e2e8f0}
+    .footer{margin-top:40px;padding-top:16px;border-top:1px solid #e2e8f0;font-size:12px;color:#94a3b8;display:flex;justify-content:space-between}
+    .note{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:12px;font-size:12px;color:#92400e;margin-bottom:16px}
+    h2{font-size:16px;margin:20px 0 12px;border-left:4px solid #2563eb;padding-left:10px}
+    @media print{body{margin:0}}
+  </style></head><body>
+  <div class="header">
+    <div>
+      <h1>📊 Raport Balanță Contabilă</h1>
+      <div style="font-size:14px;color:#64748b">Client: <strong>${client}</strong> &nbsp;|&nbsp; Perioadă: <strong>${period}</strong> &nbsp;|&nbsp; Monedă: <strong>${currency}</strong></div>
+    </div>
+    <div style="text-align:right;font-size:12px;color:#94a3b8">Generat: ${now}</div>
+  </div>
+  
+  <div class="note">ℹ️ Acest raport este o estimare bazată pe balanța de verificare furnizată. Nu înlocuiește situațiile financiare oficiale.</div>
+  
+  <h2>Indicatori Cheie</h2>
+  <div class="kpi-g">
+    <div class="kpi"><div class="kpi-l">Total Rulaj</div><div class="kpi-v blue">${fmt(totalRD)}</div><div style="font-size:11px;color:#64748b">${currency}</div></div>
+    <div class="kpi"><div class="kpi-l">Venituri</div><div class="kpi-v green">${fmt(venituri)}</div><div style="font-size:11px;color:#64748b">${currency}</div></div>
+    <div class="kpi"><div class="kpi-l">Cheltuieli</div><div class="kpi-v red">${fmt(cheltuieli)}</div><div style="font-size:11px;color:#64748b">${currency}</div></div>
+    <div class="kpi"><div class="kpi-l">${rez>=0?'Profit':'Pierdere'}</div><div class="kpi-v ${rez>=0?'green':'red'}">${fmt(Math.abs(rez))}</div><div style="font-size:11px;color:#64748b">${currency}</div></div>
+  </div>
+  
+  <h2>Top 5 Conturi Active</h2>
+  <table>
+    <thead><tr><th>Cont</th><th>Denumire</th><th>Rulaj D</th><th>Rulaj C</th><th>Sold Final D</th><th>Sold Final C</th></tr></thead>
+    <tbody>
+      ${topConts.map(r=>`<tr><td><strong>${r.cont}</strong></td><td>${r.denumire}</td><td>${fmt(r.rd)}</td><td>${fmt(r.rc)}</td><td>${fmt(r.sfd)}</td><td>${fmt(r.sfc)}</td></tr>`).join('')}
+    </tbody>
+  </table>
+  
+  <h2>Rezultat Estimativ</h2>
+  <table>
+    <tbody>
+      <tr><td>Total Venituri (Clasa 7)</td><td style="text-align:right;color:#10b981;font-weight:600">${fmt(venituri)} ${currency}</td></tr>
+      <tr><td>Total Cheltuieli (Clasa 6)</td><td style="text-align:right;color:#ef4444;font-weight:600">(${fmt(cheltuieli)}) ${currency}</td></tr>
+      <tr style="font-weight:700;font-size:15px"><td>${rez>=0?'PROFIT BRUT ESTIMATIV':'PIERDERE ESTIMATIVĂ'}</td><td style="text-align:right;color:${rez>=0?'#10b981':'#ef4444'}">${fmt(Math.abs(rez))} ${currency}</td></tr>
+    </tbody>
+  </table>
+  
+  <div class="footer">
+    <div>Consultant: <strong>${consultant}</strong></div>
+    <div>Generat automat la data: ${now}</div>
+  </div>
+  </body></html>`;
+  
+  const w = window.open('', '_blank');
+  w.document.write(html);
+  w.document.close();
+  closeModal('clientModal');
+}
+
+// ============================================================
+// CLEAR DATA
+// ============================================================
+function clearData() {
+  if(!confirm('Ștergi toate datele încărcate?')) return;
+  rawData = []; filteredData = [];
+  document.getElementById('tableWrap').innerHTML = '';
+  document.getElementById('warningsPanel').innerHTML = '';
+  document.getElementById('pasteArea').value = '';
+  document.getElementById('importStatus').innerHTML = '';
+  localStorage.removeItem('balanta_data');
+  showSection('import');
+}
+
+// ============================================================
+// IMPORT STATUS
+// ============================================================
+function showImportStatus(type, msg) {
+  const colors = { success: 'success', error: 'error', info: '' };
+  document.getElementById('importStatus').innerHTML = `
+    <div class="alert-panel ${colors[type]}">
+      <div class="alert-title">${msg}</div>
+    </div>`;
+}
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+  initTheme();
+  
+  // Load from localStorage
+  try {
+    const saved = localStorage.getItem('balanta_data');
+    if(saved) {
+      const parsed = JSON.parse(saved);
+      rawData = parsed.rawData || [];
+      columnMap = parsed.columnMap || {};
+      if(rawData.length) {
+        filteredData = [...rawData];
+        showImportStatus('success', `✅ ${rawData.length} rânduri restaurate din sesiunea anterioară.`);
+      }
+    }
+  } catch(e) {}
+}
+
+init();
+</script>
+</body>
+</html>
